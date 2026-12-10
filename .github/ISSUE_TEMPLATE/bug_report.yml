@@ -1,0 +1,43 @@
+name: Bug report
+description: Something crashed, stopped working, or behaved wrongly
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting this. Please do not paste private text. A short made-up example that triggers the same behaviour is better.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: "What did you see, and what did you expect instead?"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Text that triggers it
+      description: "A short example, and the file type."
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: ReadItAllowed version
+      description: "The release you downloaded, or the commit."
+    validations:
+      required: true
+  - type: input
+    id: vale-version
+    attributes:
+      label: Vale version
+      description: "Run vale --version."
+    validations:
+      required: true
+  - type: input
+    id: editor
+    attributes:
+      label: Editor or CI, if it matters
+      description: "For example VS Code with the Vale extension, or GitHub Actions."
+    validations:
+      required: false
