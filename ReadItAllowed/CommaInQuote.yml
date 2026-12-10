@@ -1,0 +1,95 @@
+extends: script
+message: "Put this comma after the closing </q> tag, so it stays outside the quotation marks."
+level: warning
+link: https://github.com/philsherry/vale-read-it-allowed/blob/main/docs/comma-inside-q.md
+scope: raw
+script: |
+  text := import("text")
+
+  // Shared: begin
+  // Spaces out every match that contains the needle, keeping each later
+  // position where it was. Building from pieces stays quick on long files
+  blankAll := func(s, pattern, needle) {
+    found := text.re_find(pattern, s, -1)
+    if found == undefined {
+      return s
+    }
+    parts := []
+    last := 0
+    for m in found {
+      if text.contains(m[0].text, needle) {
+        parts = append(parts, s[last:m[0].begin], text.repeat(" ", m[0].end - m[0].begin))
+        last = m[0].end
+      }
+    }
+    parts = append(parts, s[last:])
+    return text.join(parts, "")
+  }
+
+  // The Markdown without front matter or code blocks, and, if asked, quotations
+  blocks := func(s, quotations) {
+    lines := text.split(s, "\n")
+    fence := ""
+    front := ""
+    list := false
+    code := false
+    quoted := false
+    gap := true
+    for i, line in lines {
+      trimmed := text.trim_space(line)
+      marker := text.re_find("^(```+|~~~+)", trimmed)
+      indented := text.re_match(`^( {4}|\t)`, line)
+      hide := true
+      opener := i == 0 ? text.trim_prefix(trimmed, "\ufeff") : ""
+      if opener == "---" || opener == "+++" {
+        front = opener
+      } else if front != "" {
+        if trimmed == front {
+          front = ""
+        }
+      } else if fence != "" {
+        if text.has_prefix(trimmed, fence) && text.re_match("^(`+|~+)$", trimmed) {
+          fence = ""
+        }
+      } else if indented && !list && (gap || code) && trimmed != "" {
+        code = true
+      } else if marker != undefined {
+        fence = marker[0][0].text
+      } else {
+        hide = false
+        code = false
+        if text.re_match(`^([-*+]|\d+[.)])\s`, trimmed) {
+          list = true
+        } else if gap && !indented && trimmed != "" {
+          list = false
+        }
+        if quotations {
+          // A quotation carries on until a blank line
+          // A heading or a list also ends it
+          ends := text.re_match(`^(#{1,6}|[-*+]|\d+[.)])\s`, trimmed)
+          quoted = trimmed != "" && (text.has_prefix(trimmed, ">") || (quoted && !ends))
+          hide = quoted
+        }
+      }
+      gap = trimmed == ""
+      if hide {
+        lines[i] = text.repeat(" ", len(line))
+      }
+    }
+    return text.join(lines, "\n")
+  }
+  // Shared: end
+
+  prose := blocks(scope, false)
+  prose = blankAll(prose, "``(?:[^\n]|\n[^\n])*?``|`(?:[^`\n]|\n[^`\n])*`", "")
+  prose = blankAll(prose, `(?s)<!--.*?-->`, "")
+  prose = blankAll(prose, `(?is)<pre\b[^>]*>.*?</pre>|<code\b[^>]*>.*?</code>`, "")
+
+  // Emphasis, closing tags, or a quoted line break can sit after the comma
+  matches := []
+  found := text.re_find(`(?i),(?:\s|[*_]|</(?:em|i|strong|b|abbr|span|cite|mark)>|\n[ \t]*>)*</q\s*>`, prose, -1)
+  if found != undefined {
+    for m in found {
+      matches = append(matches, {begin: m[0].begin, end: m[0].end})
+    }
+  }

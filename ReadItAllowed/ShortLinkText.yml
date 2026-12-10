@@ -1,0 +1,189 @@
+extends: script
+message: "%s"
+level: warning
+link: https://github.com/philsherry/vale-read-it-allowed/blob/main/docs/short-link-text.md
+scope: raw
+script: |
+  text := import("text")
+
+  // Shared: begin
+  // Spaces out every match that contains the needle, keeping each later
+  // position where it was. Building from pieces stays quick on long files
+  blankAll := func(s, pattern, needle) {
+    found := text.re_find(pattern, s, -1)
+    if found == undefined {
+      return s
+    }
+    parts := []
+    last := 0
+    for m in found {
+      if text.contains(m[0].text, needle) {
+        parts = append(parts, s[last:m[0].begin], text.repeat(" ", m[0].end - m[0].begin))
+        last = m[0].end
+      }
+    }
+    parts = append(parts, s[last:])
+    return text.join(parts, "")
+  }
+
+  // The Markdown without front matter or code blocks, and, if asked, quotations
+  blocks := func(s, quotations) {
+    lines := text.split(s, "\n")
+    fence := ""
+    front := ""
+    list := false
+    code := false
+    quoted := false
+    gap := true
+    for i, line in lines {
+      trimmed := text.trim_space(line)
+      marker := text.re_find("^(```+|~~~+)", trimmed)
+      indented := text.re_match(`^( {4}|\t)`, line)
+      hide := true
+      opener := i == 0 ? text.trim_prefix(trimmed, "\ufeff") : ""
+      if opener == "---" || opener == "+++" {
+        front = opener
+      } else if front != "" {
+        if trimmed == front {
+          front = ""
+        }
+      } else if fence != "" {
+        if text.has_prefix(trimmed, fence) && text.re_match("^(`+|~+)$", trimmed) {
+          fence = ""
+        }
+      } else if indented && !list && (gap || code) && trimmed != "" {
+        code = true
+      } else if marker != undefined {
+        fence = marker[0][0].text
+      } else {
+        hide = false
+        code = false
+        if text.re_match(`^([-*+]|\d+[.)])\s`, trimmed) {
+          list = true
+        } else if gap && !indented && trimmed != "" {
+          list = false
+        }
+        if quotations {
+          // A quotation carries on until a blank line
+          // A heading or a list also ends it
+          ends := text.re_match(`^(#{1,6}|[-*+]|\d+[.)])\s`, trimmed)
+          quoted = trimmed != "" && (text.has_prefix(trimmed, ">") || (quoted && !ends))
+          hide = quoted
+        }
+      }
+      gap = trimmed == ""
+      if hide {
+        lines[i] = text.repeat(" ", len(line))
+      }
+    }
+    return text.join(lines, "\n")
+  }
+  // Shared: end
+
+  prose := blocks(scope, false)
+  prose = blankAll(prose, `(?s)<!--.*?-->`, "")
+
+  // Code that shows a link is an example. Code used as link text still counts
+  prose = blankAll(prose, "``(?:[^\n]|\n[^\n])*?``|`(?:[^`\n]|\n[^`\n])*`", "](")
+  prose = blankAll(prose, `(?is)<pre\b[^>]*>.*?</pre>|<code\b[^>]*>.*?</code>`, "](")
+
+  // Phrases that say nothing about where a link goes, however long they are
+  stock := {}
+  for phrase in [
+    "click here", "click this link", "find out more", "more info",
+    "more information", "learn more", "read more", "read this", "see here",
+    "see more", "this link", "this page", "view more"
+  ] {
+    stock[phrase] = true
+  }
+
+  // Short link text that says enough
+  fine := [
+    `(?i)^notes?\s+[\d,\s–-]+$`,
+    `(?i)^(https?://|www\.)\S+$`,
+    `(?i)^[\w.-]+\.[a-z]{2,}(/\S*)?$`,
+    `^\S+@\S+\.\S+$`,
+    `(?i)^(WCAG|ARIA)\s+\d+(\.\d+)*(\s.*)?$`,
+    `(?i)^(EN|BS|RFC|ISO|Section)\s*\d+([ :-]\d+)*$`
+  ]
+
+  matches := []
+
+  // The words of a heading as they appear after "#" in its address
+  slug := func(s) {
+    s = text.to_lower(text.re_replace("<[^>]*>", s, ""))
+    s = text.re_replace(`[^\p{L}\p{N}\s_-]`, s, "")
+    s = text.re_replace(`[\s-]+`, s, "-")
+    return text.trim(s, "-")
+  }
+
+  // begin and end are the positions of the brackets around the link text
+  check := func(label, begin, end, address) {
+    // An image is not a link, "\[" is not a bracket, and "[^1]" is a footnote
+    before := begin > 0 ? prose[begin-1:begin] : ""
+    label = text.trim_space(label)
+    if before == "!" || before == "\\" || text.has_prefix(label, "^") {
+      return
+    }
+    // A contents list names the heading it goes to, so it says enough
+    if text.has_prefix(address, "#") {
+      // A second heading of the same name gets "-1" on the end
+      target := slug(address[1:])
+      if slug(label) == target || slug(label) == text.re_replace(`-\d+$`, target, "") {
+        return
+      }
+    }
+    for pattern in fine {
+      if text.re_match(pattern, label) {
+        return
+      }
+    }
+    heard := []
+    for word in text.fields(text.re_replace("<[^>]*>|[*_`]", label, "")) {
+      if text.re_match(`[\p{L}\p{N}]`, word) {
+        heard = append(heard, text.to_lower(text.trim(word, ".,:;!?…")))
+      }
+    }
+    if len(heard) > 1 && !stock[text.join(heard, " ")] {
+      return
+    }
+    message := "\"" + label + "\" says little on its own. Describe where the link goes."
+    if len(heard) == 0 {
+      message = "This link has no words. Describe where the link goes."
+    }
+    matches = append(matches, {begin: begin, end: end, message: message})
+  }
+
+  found := text.re_find(`\[([^\[\]]*)\](\([^)\n]*\)|\[[^\]\n]*\])`, prose, -1)
+  if found != undefined {
+    for m in found {
+      // Only "(...)" holds an address. "[ref]" names one defined elsewhere
+      address := ""
+      if m[2].text[:1] == "(" {
+        parts := text.fields(m[2].text[1:len(m[2].text)-1])
+        if len(parts) > 0 {
+          address = parts[0]
+        }
+      }
+      check(m[1].text, m[0].begin, m[1].end + 1, address)
+    }
+  }
+
+  // "[here]" on its own is a link when the file defines "here"
+  defined := {}
+  definitions := text.re_find(`(?m)^[ \t]{0,3}\[([^\]^\n][^\]\n]*)\]:`, prose, -1)
+  if definitions != undefined {
+    for d in definitions {
+      defined[text.to_lower(d[1].text)] = true
+    }
+  }
+  alone := text.re_find(`\[([^\[\]]+)\]`, prose, -1)
+  if alone != undefined {
+    for m in alone {
+      next := m[0].end < len(prose) ? prose[m[0].end:m[0].end+1] : ""
+      previous := m[0].begin > 0 ? prose[m[0].begin-1:m[0].begin] : ""
+      if defined[text.to_lower(m[1].text)] && previous != "]" && next != "(" && next != "[" && next != ":" {
+        check(m[1].text, m[0].begin, m[0].end, "")
+      }
+    }
+  }
