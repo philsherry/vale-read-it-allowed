@@ -1,5 +1,7 @@
 # ReadItAllowed
 
+![ReadItAllowed: check how your writing reads and sounds. A style for Vale. The words don't, read more, can't, and click here are each underlined with a squiggle.](media/social-preview.png)
+
 A [Vale](https://vale.sh/) style that checks how your writing reads and sounds, to people who see it and to people whose screen reader reads it to them. Each finding says what to change and links to why it matters.
 
 | Rule | What it flags |
