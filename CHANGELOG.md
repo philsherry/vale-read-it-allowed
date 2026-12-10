@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
 - Heading echo: flags the first sentence after a heading when that sentence repeats three or more of the heading's words in a row.
