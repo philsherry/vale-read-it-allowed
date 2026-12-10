@@ -6,20 +6,34 @@ scope: raw
 script: |
   text := import("text")
 
-  // The words of some Markdown as they are read: no markup, punctuation, or case
-  words := func(s) {
-    s = text.re_replace(`</?[a-zA-Z][^>]*>`, s, "")
+  // Markdown as it is heard: links become their text, and markup goes
+  heard := func(s) {
     s = text.re_replace(`!?\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])`, s, "$1")
+    s = text.re_replace(`\[\^[^\]]*\]`, s, " ")
+    s = text.re_replace(`(?i)<br\s*/?>|&nbsp;`, s, " ")
+    s = text.re_replace(`</?[a-zA-Z][^>]*>`, s, "")
+
+    // A full stop in inline code does not end a sentence
+    parts := text.split(s, "`")
+    for i := 1; i < len(parts); i += 2 {
+      parts[i] = text.re_replace(`[.!?](\s|$)`, parts[i], " ")
+    }
+    return text.join(parts, "`")
+  }
+
+  // The words you hear: no punctuation or case, and a hyphen splits a word
+  words := func(s) {
     s = text.re_replace(`’`, s, "'")
-    s = text.re_replace(`[^\p{L}\p{N}'\s-]`, s, "")
-    s = text.re_replace(`(^|\s)['-]+(\s|$)`, s, " ")
+    s = text.re_replace(`[-–—/…\x{00a0}]|\.\.\.`, s, " ")
+    s = text.re_replace(`[^\p{L}\p{N}'\s]`, s, "")
+    s = text.re_replace(`(^|\s)'+(\s|$)`, s, " ")
     return text.fields(text.to_lower(s))
   }
 
   // True when the first sentence has three of the heading's words, in order
   echoes := func(heading, paragraph) {
     // A full stop after "e.g." or "i.e." does not end a sentence
-    plain := text.re_replace(`\b([eE]\.g|[iI]\.e)\.`, paragraph, "$1")
+    plain := text.re_replace(`\b([eE]\.g|[iI]\.e)\.`, heard(paragraph), "$1")
     sentence := text.re_replace(`(?s)([.!?]["'”’)\]*_]*)\s.*$`, plain, "$1")
     joined := " " + text.join(words(sentence), " ") + " "
     for i := 0; i + 3 <= len(heading); i++ {
@@ -47,6 +61,9 @@ script: |
     start := offset
     offset += len(line) + 1
     number += 1
+    if number == 1 {
+      trimmed = text.trim_prefix(trimmed, "\ufeff")
+    }
 
     skip := true
     marker := text.re_find("^(```+|~~~+)", trimmed)
@@ -56,33 +73,50 @@ script: |
       front = trimmed != "---"
     } else if fence != "" {
       // Only a fence of the same character, at least as long, closes this one
-      if text.has_prefix(trimmed, fence) {
+      if text.has_prefix(trimmed, fence) && text.re_match("^(`+|~+)$", trimmed) {
         fence = ""
       }
     } else if comment {
       comment = !text.contains(trimmed, "-->")
+    } else if paragraph == "" && text.re_match(`^( {4}|\t)`, line) {
+      // an indented code block is not read as prose
     } else if marker != undefined {
       fence = marker[0][0].text
-    } else if text.has_prefix(trimmed, "<!--") {
-      comment = !text.contains(trimmed, "-->")
     } else {
-      skip = false
+      // Take out comments, and note one that carries on to the next line
+      if text.contains(trimmed, "<!--") {
+        visible := text.re_replace("`[^`]*`", trimmed, "code")
+        visible = text.re_replace(`<!--.*?-->`, visible, " ")
+        open := text.index(visible, "<!--")
+        comment = open >= 0
+        trimmed = text.re_replace(`<!--.*?-->`, trimmed, " ")
+        if comment {
+          trimmed = trimmed[:text.last_index(trimmed, "<!--")]
+        }
+        trimmed = text.trim_space(trimmed)
+      }
+      skip = trimmed == ""
     }
 
     isHeading := !skip && text.re_match(`^#{1,6}\s`, trimmed)
-    isOther := !skip && text.re_match(`^([<|>:]|[-*+]\s|\d+[.)]\s)`, trimmed)
+    // A line that starts with inline HTML, such as <q>, is still prose
+    inline := text.re_match(`(?i)^</?(a|abbr|b|cite|code|dfn|em|i|kbd|mark|q|s|small|span|strong|sub|sup|time|u|var)\b`, trimmed)
+    isOther := !skip && !inline && text.re_match(`^([<|>:]|[-*+]\s|\d+[.)]\s)`, trimmed)
 
     // Anything but another line of prose ends the paragraph
     if paragraph != "" && (skip || trimmed == "" || isHeading || isOther) {
       if echoes(heading, paragraph) {
         matches = append(matches, {begin: begin, end: end})
       }
+      // An empty anchor is not the first sentence, so keep waiting
+      if len(words(heard(paragraph))) > 0 {
+        heading = undefined
+      }
       paragraph = ""
-      heading = undefined
     }
 
     if isHeading {
-      heading = words(text.re_replace(`^#{1,6}\s+`, trimmed, ""))
+      heading = words(heard(text.re_replace(`^#{1,6}\s+`, trimmed, "")))
     } else if skip || trimmed == "" || heading == undefined {
       // nothing to collect
     } else if paragraph != "" {

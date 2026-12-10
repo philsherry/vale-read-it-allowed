@@ -45,7 +45,7 @@ ReadItAllowed.HeadingEcho = error
 
 ## Run it in CI
 
-This GitHub Actions workflow uses Vale's own action. Set the rule to `error`, as above, so that a finding fails the job.
+This GitHub Actions workflow uses Vale's own action. Set the rule to `error`, as above, so that a finding fails the job. By default the action counts only findings on lines that the pull request changes. To count every finding in a changed file, add `filter_mode: file`.
 
 ```yaml
 name: Writing

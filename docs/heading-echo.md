@@ -1,6 +1,6 @@
 # Heading echo
 
-`ReadItAllowed.HeadingEcho` flags the first sentence after a heading when that sentence repeats three or more of the heading's words, in order.
+`ReadItAllowed.HeadingEcho` flags the first sentence after a heading when that sentence repeats three or more of the heading's words in a row.
 
 ## What it looks like
 
@@ -9,6 +9,8 @@
 
 Booking a meeting room takes two minutes.
 ```
+
+It counts words as you hear them, so "text-to-speech" is three words.
 
 ## Why it matters
 
