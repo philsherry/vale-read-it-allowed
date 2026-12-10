@@ -1,0 +1,5 @@
+{
+  // Use Vale's own extension here. Linter runs Vale too, so with both you
+  // would see every finding twice.
+  "linter.linters": { "vale": { "enabled": false } }
+}
