@@ -107,6 +107,10 @@ You need [Vale](https://vale.sh/docs/install), `zip`, and Node.
 node --test
 ```
 
+## Contributing and support
+
+Read the [contributing guide](.github/CONTRIBUTING.md) and the [code of conduct](.github/CODE_OF_CONDUCT.md) before opening a pull request. For help, see [SUPPORT.md](.github/SUPPORT.md). For accessibility, see [ACCESSIBILITY.md](ACCESSIBILITY.md). What is planned is in the [roadmap](docs/ROADMAP.md).
+
 ## Licence
 
 [MIT](LICENSE).

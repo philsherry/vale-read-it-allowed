@@ -1,0 +1,28 @@
+name: A finding is wrong, or missing
+description: You disagree with what a rule flags in your writing
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A finding is a prompt to look again, not a verdict, and you decide what stays in your writing.
+  - type: input
+    id: rule
+    attributes:
+      label: Which rule?
+      description: "For example ReadItAllowed.ShortLinkText."
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: The text
+      description: "A short example."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What did you expect, and why?
+      description: "Context is the whole point."
+    validations:
+      required: true
