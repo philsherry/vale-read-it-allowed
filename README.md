@@ -6,7 +6,7 @@ A [Vale](https://vale.sh/) style that checks how your writing reads and sounds, 
 | --- | --- |
 | [Heading echo](docs/heading-echo.md) | A sentence that repeats the heading above it |
 | [Negative contractions](docs/negative-contractions.md) | "don't", "isn't", "can't", and the like |
-| [Short link text](docs/short-link-text.md) | A link of three words or fewer |
+| [Short link text](docs/short-link-text.md) | A link that says "here" or "read more", or is only one word |
 | [Comma inside `<q>`](docs/comma-inside-q.md) | A comma just before a closing `</q>` |
 
 ## Why "ReadItAllowed"?

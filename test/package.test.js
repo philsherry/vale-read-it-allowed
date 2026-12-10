@@ -15,10 +15,15 @@ test('Vale installs the zip and runs the rule from it', (t) => {
 		path.join(dir, '.vale.ini'),
 		`StylesPath = styles\nMinAlertLevel = suggestion\nPackages = ${path.join(root, 'dist/ReadItAllowed.zip')}\n\n[*.md]\nBasedOnStyles = ReadItAllowed\n`,
 	);
-	fs.writeFileSync(path.join(dir, 'page.md'), '## Code in the way\n\nCode in the way again.\n');
+	fs.writeFileSync(path.join(dir, 'page.md'), '## Code in the way\n\nCode in the way again.\n\nWe don\'t <q>stop,</q> read [here](/a).\n');
 	const vale = (...args) => execFileSync('vale', ['--no-global', ...args], { cwd: dir, encoding: 'utf8' });
 
 	vale('sync');
 	const found = JSON.parse(vale('--no-exit', '--output=JSON', 'page.md'));
-	assert.deepEqual(found['page.md'].map((f) => f.Line), [3]);
+	assert.deepEqual(found['page.md'].map((f) => f.Check).sort(), [
+		'ReadItAllowed.CommaInQuote',
+		'ReadItAllowed.HeadingEcho',
+		'ReadItAllowed.NegativeContractions',
+		'ReadItAllowed.ShortLinkText',
+	]);
 });

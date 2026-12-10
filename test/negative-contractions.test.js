@@ -19,6 +19,11 @@ const cases = [
 	['skips code', "Type `don't` here.\n\n```\ndon't\n```\n\n~~~\ndon't\n~~~\n\n    don't\n", []],
 	['checks prose indented under a list item', "- Item\n\n    We don't mind.\n", ["3:don't"]],
 	['skips comments', "<!-- don't -->\n\n<!--\ndon't\n-->\n", []],
+	['skips HTML code', "<pre>don't</pre>\n\n<code>don't</code>\n\n<pre>\ndon't\n</pre>\n", []],
+	['checks prose after code that wraps', "Code `a\nb` don't `c`\n", ["2:don't"]],
+	['checks a list that follows a quotation', "> quote\n- We don't\n", ["2:don't"]],
+	['skips addresses outside brackets', "<https://example.com/don't> https://example.com/don't\n\n[p]: https://example.com/don't\n", []],
+	['skips TOML front matter', "+++\ntitle = \"We don't\"\n+++\n\nText.\n", []],
 	['skips front matter', "---\ntitle: don't\n---\n\nText.\n", []],
 	['skips link addresses', "Read [the notes on this](https://example.com/don't).\n", []],
 	['keeps the right line after accented text', "Déjà vu, café crème.\n\nÀ côté, we don't.\n", ["3:don't"]],
@@ -28,6 +33,10 @@ const cases = [
 for (const [name, markdown, expected] of cases) {
 	test(name, () => assert.deepEqual(found(markdown), expected));
 }
+
+test('keeps capitals when the whole word has them', () => {
+	assert.equal(findings('NegativeContractions', "DON'T PANIC.\n")[0].Message, `Write "DO NOT" instead of "DON'T".`);
+});
 
 test('gives the words in full', () => {
 	const words = "Don't, can't, won't, shan't, isn’t, ain't.\n";

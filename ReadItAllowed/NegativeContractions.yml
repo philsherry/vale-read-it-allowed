@@ -7,26 +7,30 @@ script: |
   text := import("text")
 
   // Shared: begin
-  // Spaces out part of a string, so every later position stays where it was
-  blank := func(s, begin, end) {
-    return s[:begin] + text.repeat(" ", end - begin) + s[end:]
-  }
-
-  blankAll := func(s, pattern) {
+  // Spaces out every match that contains the needle, keeping each later
+  // position where it was. Building from pieces stays quick on long files
+  blankAll := func(s, pattern, needle) {
     found := text.re_find(pattern, s, -1)
-    if found != undefined {
-      for m in found {
-        s = blank(s, m[0].begin, m[0].end)
+    if found == undefined {
+      return s
+    }
+    parts := []
+    last := 0
+    for m in found {
+      if text.contains(m[0].text, needle) {
+        parts = append(parts, s[last:m[0].begin], text.repeat(" ", m[0].end - m[0].begin))
+        last = m[0].end
       }
     }
-    return s
+    parts = append(parts, s[last:])
+    return text.join(parts, "")
   }
 
   // The Markdown without front matter or code blocks, and, if asked, quotations
   blocks := func(s, quotations) {
     lines := text.split(s, "\n")
     fence := ""
-    front := false
+    front := ""
     list := false
     code := false
     quoted := false
@@ -36,10 +40,13 @@ script: |
       marker := text.re_find("^(```+|~~~+)", trimmed)
       indented := text.re_match(`^( {4}|\t)`, line)
       hide := true
-      if i == 0 && text.trim_prefix(trimmed, "\ufeff") == "---" {
-        front = true
-      } else if front {
-        front = trimmed != "---"
+      opener := i == 0 ? text.trim_prefix(trimmed, "\ufeff") : ""
+      if opener == "---" || opener == "+++" {
+        front = opener
+      } else if front != "" {
+        if trimmed == front {
+          front = ""
+        }
       } else if fence != "" {
         if text.has_prefix(trimmed, fence) && text.re_match("^(`+|~+)$", trimmed) {
           fence = ""
@@ -58,7 +65,9 @@ script: |
         }
         if quotations {
           // A quotation carries on until a blank line
-          quoted = trimmed != "" && (quoted || text.has_prefix(trimmed, ">"))
+          // A heading or a list also ends it
+          ends := text.re_match(`^(#{1,6}|[-*+]|\d+[.)])\s`, trimmed)
+          quoted = trimmed != "" && (text.has_prefix(trimmed, ">") || (quoted && !ends))
           hide = quoted
         }
       }
@@ -72,11 +81,15 @@ script: |
   // Shared: end
 
   prose := blocks(scope, true)
-  prose = blankAll(prose, "``[^\n]*?``|`[^`\n]*`")
-  prose = blankAll(prose, `(?s)<!--.*?-->`)
-  prose = blankAll(prose, `(?is)<q\b[^>]*>.*?</q>`)
-  prose = blankAll(prose, `(?is)<blockquote\b[^>]*>.*?</blockquote>`)
-  prose = blankAll(prose, `\]\([^)\n]*\)`)
+  prose = blankAll(prose, "``(?:[^\n]|\n[^\n])*?``|`(?:[^`\n]|\n[^`\n])*`", "")
+  prose = blankAll(prose, `(?s)<!--.*?-->`, "")
+  prose = blankAll(prose, `(?is)<pre\b[^>]*>.*?</pre>|<code\b[^>]*>.*?</code>`, "")
+  prose = blankAll(prose, `(?is)<q\b[^>]*>.*?</q>`, "")
+  prose = blankAll(prose, `(?is)<blockquote\b[^>]*>.*?</blockquote>`, "")
+  // Addresses are not read as words
+  prose = blankAll(prose, `\]\([^)\n]*\)`, "")
+  prose = blankAll(prose, `(?m)^[ \t]*\[[^\]\n]+\]:[^\n]*`, "")
+  prose = blankAll(prose, `https?://[^\s<>)]+`, "")
 
   // The words that "n't" does not simply turn into "not"
   full := {"can't": "cannot", "won't": "will not", "shan't": "shall not", "ain't": "is not"}
@@ -92,6 +105,9 @@ script: |
         long = plain[:len(plain) - 3] + " not"
       } else if plain[:1] == text.to_upper(plain[:1]) {
         long = text.to_upper(long[:1]) + long[1:]
+      }
+      if plain == text.to_upper(plain) {
+        long = text.to_upper(long)
       }
       matches = append(matches, {begin: m[0].begin, end: m[0].end, message: "Write \"" + long + "\" instead of \"" + word + "\"."})
     }
