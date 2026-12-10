@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="t d">
-  <title id="t">ReadItAllowed</title>
-  <desc id="d">A lowercase letter r in cream on dark purple, followed by three curved sound waves, as if it is read out.</desc>
-  <rect width="256" height="256" rx="56" fill="#15101e"/>
-  <g fill="none" stroke="#f2e5cf" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M62 96 V176 M62 128 C66 106 86 94 108 98"/></g>
-  <g fill="none" stroke-width="14" stroke-linecap="round">
-    <path d="M132 108 Q150 136 132 164" stroke="#c57dad"/>
-    <path d="M158 88 Q190 136 158 184" stroke="#caa34e"/>
-    <path d="M186 68 Q232 136 186 204" stroke="#6f95d6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" aria-labelledby="t d" role="img" viewBox="0 0 256 256"><title id="t">ReadItAllowed</title><desc id="d">A lowercase letter r in cream on dark purple, followed by three curved sound waves, as if it is read out.</desc><rect width="256" height="256" fill="#15101e" rx="56"/><g fill="none" stroke="#f2e5cf" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"><path d="M62 96 V176 M62 128 C66 106 86 94 108 98"/></g><g fill="none" stroke-linecap="round" stroke-width="14"><path stroke="#c57dad" d="M132 108 Q150 136 132 164"/><path stroke="#caa34e" d="M158 88 Q190 136 158 184"/><path stroke="#6f95d6" d="M186 68 Q232 136 186 204"/></g></svg>
