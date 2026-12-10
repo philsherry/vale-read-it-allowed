@@ -34,4 +34,4 @@ Wording in the docs, messages, and tests matters. Describe people as they descri
 
 ## Releasing
 
-Releases are cut by the maintainer. A pushed version tag, such as `v0.1.0`, runs the tests and attaches `ReadItAllowed.zip` to a GitHub release.
+Releases are cut by the maintainer. Change `version` in `package.json` and move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [x.y.z] - date` heading, in one pull request, and run `npm run release:check` first. When that merges to `main`, the Release workflow runs the tests, makes a signed tag, and creates the GitHub release with `ReadItAllowed.zip` attached and the changelog section as its notes.

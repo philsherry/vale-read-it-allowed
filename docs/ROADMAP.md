@@ -11,7 +11,7 @@ It is a Vale style that holds only what other styles are missing. It is not a co
 ## First release
 
 - [x] Heading echo, negative contractions, short link text, and comma inside `<q>`.
-- [ ] Release 0.1.0.
+- [x] Release 0.1.0.
 - [ ] Test every finding with VoiceOver and NVDA.
 
 ## Next
