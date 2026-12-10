@@ -1,6 +1,7 @@
 extends: script
 message: "This sentence repeats the heading, so a screen reader says the words twice. Start the sentence another way."
 level: warning
+link: https://github.com/philsherry/vale-read-it-allowed/blob/main/docs/heading-echo.md
 scope: raw
 script: |
   text := import("text")

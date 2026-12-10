@@ -1,0 +1,97 @@
+# ReadItAllowed
+
+A [Vale](https://vale.sh/) style that checks how your writing sounds when someone reads it aloud, or when a screen reader reads it to them.
+
+It has one rule so far:
+
+| Rule | What it flags |
+| --- | --- |
+| [Heading echo](docs/heading-echo.md) | A sentence that repeats the heading above it |
+
+## Why "ReadItAllowed"?
+
+Read your writing aloud, and you hear problems that your eyes skip. Many people only ever hear it, because a screen reader reads it to them. ReadItAllowed checks for those problems, such as a heading that the next sentence says all over again.
+
+Some people don't think accessibility work is their responsibility, or they might think their use of a screen reader to check such work is a bit weird because they're non-disabled. But we're here to tell them that it's the right thing to do and it's more-than allowed.
+
+The name is a pun on "read it aloud". Yes, the two sound identical when read aloud. We know. It is spelt R-e-a-d-I-t-A-l-l-o-w-e-d.
+
+## Get started
+
+1. [Install Vale](https://vale.sh/docs/install). On macOS, that is `brew install vale`.
+2. Add a file called `.vale.ini` to the top of your project:
+
+   ```ini
+   StylesPath = .vale/styles
+   MinAlertLevel = warning
+   Packages = https://github.com/philsherry/vale-read-it-allowed/releases/latest/download/ReadItAllowed.zip
+
+   [*.md]
+   BasedOnStyles = ReadItAllowed
+   ```
+
+3. Download the style, then check your files:
+
+   ```sh
+   vale sync
+   vale .
+   ```
+
+The findings are warnings. To make them fail a build, add this under `[*.md]`:
+
+```ini
+ReadItAllowed.HeadingEcho = error
+```
+
+## Run it in CI
+
+This GitHub Actions workflow uses Vale's own action. Set the rule to `error`, as above, so that a finding fails the job.
+
+```yaml
+name: Writing
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  vale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: vale-cli/vale-action@518a9136acc6e6668ce7c00d367051e0941e87ff  # v3.0.0
+        with:
+          fail_level: error
+```
+
+## Switch it off
+
+Use Vale's comments around the part you want it to skip:
+
+```markdown
+<!-- vale ReadItAllowed.HeadingEcho = NO -->
+
+Your text.
+
+<!-- vale ReadItAllowed.HeadingEcho = YES -->
+```
+
+## Colour
+
+I used [Color Palette Pro](https://colorpalette.pro/), a neat tool, to explore colour. These links open the closest palettes it builds from each theme's main colour. They are near matches, not the exact colours.
+
+- [Vale's green](https://colorpalette.pro/?color=oklch%2865.3%25+0.169+134%29&paletteType=tas&paletteStyle=circle&colorFormat=oklch&effects=0%2C0%2C0%2C0&mode=palette)
+- [Plum & Parchment](https://colorpalette.pro/?color=oklch%2868.0%25+0.108+340%29&paletteType=tri&paletteStyle=circle&colorFormat=oklch&effects=0%2C0%2C0%2C0&mode=palette)
+
+## Work on it
+
+You need [Vale](https://vale.sh/docs/install), `zip`, and Node.
+
+```sh
+node --test
+```
+
+## Licence
+
+[MIT](LICENSE).

@@ -56,4 +56,5 @@ test('warns, and says what to do', () => {
 	assert.equal(finding.Check, 'ReadItAllowed.HeadingEcho');
 	assert.equal(finding.Severity, 'warning');
 	assert.equal(finding.Message, 'This sentence repeats the heading, so a screen reader says the words twice. Start the sentence another way.');
+	assert.equal(finding.Link, 'https://github.com/philsherry/vale-read-it-allowed/blob/main/docs/heading-echo.md');
 });
