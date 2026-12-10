@@ -45,6 +45,16 @@ The findings are warnings. To make them fail a build, add this under `[*.md]`:
 ReadItAllowed.HeadingEcho = error
 ```
 
+## If each finding shows twice
+
+You probably have two VS Code extensions running Vale, perhaps without knowing it. The Problems panel names the source of each finding: `vale-ls` comes from [Vale's own extension](https://marketplace.visualstudio.com/items?itemName=ChrisChinchilla.vale-vscode), and `vale` comes from another one, such as [Linter](https://marketplace.visualstudio.com/items?itemName=fnando.linter), which runs Vale along with many other tools.
+
+To keep Linter for everything else and switch off its Vale check, add this to your VS Code settings:
+
+```json
+"linter.linters": { "vale": { "enabled": false } }
+```
+
 ## Run it in CI
 
 This GitHub Actions workflow uses Vale's own action. Set the rule to `error`, as above, so that a finding fails the job. By default the action counts only findings on lines that the pull request changes. To count every finding in a changed file, add `filter_mode: file`.
