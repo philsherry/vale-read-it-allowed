@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
+
+### Added
 
 - Heading echo: flags the first sentence after a heading when that sentence repeats three or more of the heading's words in a row.
 - Negative contractions: flags words such as "don't" and "can't", and gives the words in full. It leaves quotations alone.
