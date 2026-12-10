@@ -1,0 +1,97 @@
+extends: script
+message: "This sentence repeats the heading, so a screen reader says the words twice. Start the sentence another way."
+level: warning
+scope: raw
+script: |
+  text := import("text")
+
+  // The words of some Markdown as they are read: no markup, punctuation, or case
+  words := func(s) {
+    s = text.re_replace(`</?[a-zA-Z][^>]*>`, s, "")
+    s = text.re_replace(`!?\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])`, s, "$1")
+    s = text.re_replace(`’`, s, "'")
+    s = text.re_replace(`[^\p{L}\p{N}'\s-]`, s, "")
+    s = text.re_replace(`(^|\s)['-]+(\s|$)`, s, " ")
+    return text.fields(text.to_lower(s))
+  }
+
+  // True when the first sentence has three of the heading's words, in order
+  echoes := func(heading, paragraph) {
+    // A full stop after "e.g." or "i.e." does not end a sentence
+    plain := text.re_replace(`\b([eE]\.g|[iI]\.e)\.`, paragraph, "$1")
+    sentence := text.re_replace(`(?s)([.!?]["'”’)\]*_]*)\s.*$`, plain, "$1")
+    joined := " " + text.join(words(sentence), " ") + " "
+    for i := 0; i + 3 <= len(heading); i++ {
+      if text.contains(joined, " " + text.join(heading[i:i+3], " ") + " ") {
+        return true
+      }
+    }
+    return false
+  }
+
+  matches := []
+  heading := undefined  // the heading still waiting for its first sentence
+  paragraph := ""
+  begin := 0
+  end := 0
+  fence := ""
+  front := false
+  comment := false
+  offset := 0
+  number := 0
+
+  // The empty line at the end closes a paragraph that ends the file
+  for line in text.split(scope + "\n", "\n") {
+    trimmed := text.trim_space(line)
+    start := offset
+    offset += len(line) + 1
+    number += 1
+
+    skip := true
+    marker := text.re_find("^(```+|~~~+)", trimmed)
+    if number == 1 && trimmed == "---" {
+      front = true
+    } else if front {
+      front = trimmed != "---"
+    } else if fence != "" {
+      // Only a fence of the same character, at least as long, closes this one
+      if text.has_prefix(trimmed, fence) {
+        fence = ""
+      }
+    } else if comment {
+      comment = !text.contains(trimmed, "-->")
+    } else if marker != undefined {
+      fence = marker[0][0].text
+    } else if text.has_prefix(trimmed, "<!--") {
+      comment = !text.contains(trimmed, "-->")
+    } else {
+      skip = false
+    }
+
+    isHeading := !skip && text.re_match(`^#{1,6}\s`, trimmed)
+    isOther := !skip && text.re_match(`^([<|>:]|[-*+]\s|\d+[.)]\s)`, trimmed)
+
+    // Anything but another line of prose ends the paragraph
+    if paragraph != "" && (skip || trimmed == "" || isHeading || isOther) {
+      if echoes(heading, paragraph) {
+        matches = append(matches, {begin: begin, end: end})
+      }
+      paragraph = ""
+      heading = undefined
+    }
+
+    if isHeading {
+      heading = words(text.re_replace(`^#{1,6}\s+`, trimmed, ""))
+    } else if skip || trimmed == "" || heading == undefined {
+      // nothing to collect
+    } else if paragraph != "" {
+      paragraph += " " + trimmed
+      end = start + len(line)
+    } else if isOther {
+      heading = undefined
+    } else {
+      paragraph = trimmed
+      begin = start
+      end = start + len(line)
+    }
+  }
