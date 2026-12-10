@@ -1,0 +1,132 @@
+extends: script
+message: "This sentence repeats the heading, so a screen reader says the words twice. Start the sentence another way."
+level: warning
+link: https://github.com/philsherry/vale-read-it-allowed/blob/main/docs/heading-echo.md
+scope: raw
+script: |
+  text := import("text")
+
+  // Markdown as it is heard: links become their text, and markup goes
+  heard := func(s) {
+    s = text.re_replace(`!?\[([^\]]*)\](\([^)]*\)|\[[^\]]*\])`, s, "$1")
+    s = text.re_replace(`\[\^[^\]]*\]`, s, " ")
+    s = text.re_replace(`(?i)<br\s*/?>|&nbsp;`, s, " ")
+    s = text.re_replace(`</?[a-zA-Z][^>]*>`, s, "")
+
+    // A full stop in inline code does not end a sentence
+    parts := text.split(s, "`")
+    for i := 1; i < len(parts); i += 2 {
+      parts[i] = text.re_replace(`[.!?](\s|$)`, parts[i], " ")
+    }
+    return text.join(parts, "`")
+  }
+
+  // The words you hear: no punctuation or case, and a hyphen splits a word
+  words := func(s) {
+    s = text.re_replace(`’`, s, "'")
+    s = text.re_replace(`[-–—/…\x{00a0}]|\.\.\.`, s, " ")
+    s = text.re_replace(`[^\p{L}\p{N}'\s]`, s, "")
+    s = text.re_replace(`(^|\s)'+(\s|$)`, s, " ")
+    return text.fields(text.to_lower(s))
+  }
+
+  // True when the first sentence has three of the heading's words, in order
+  echoes := func(heading, paragraph) {
+    // A full stop after "e.g." or "i.e." does not end a sentence
+    plain := text.re_replace(`\b([eE]\.g|[iI]\.e)\.`, heard(paragraph), "$1")
+    sentence := text.re_replace(`(?s)([.!?]["'”’)\]*_]*)\s.*$`, plain, "$1")
+    joined := " " + text.join(words(sentence), " ") + " "
+    for i := 0; i + 3 <= len(heading); i++ {
+      if text.contains(joined, " " + text.join(heading[i:i+3], " ") + " ") {
+        return true
+      }
+    }
+    return false
+  }
+
+  matches := []
+  heading := undefined  // the heading still waiting for its first sentence
+  paragraph := ""
+  begin := 0
+  end := 0
+  fence := ""
+  front := false
+  comment := false
+  offset := 0
+  number := 0
+
+  // The empty line at the end closes a paragraph that ends the file
+  for line in text.split(scope + "\n", "\n") {
+    trimmed := text.trim_space(line)
+    start := offset
+    offset += len(line) + 1
+    number += 1
+    if number == 1 {
+      trimmed = text.trim_prefix(trimmed, "\ufeff")
+    }
+
+    skip := true
+    marker := text.re_find("^(```+|~~~+)", trimmed)
+    if number == 1 && trimmed == "---" {
+      front = true
+    } else if front {
+      front = trimmed != "---"
+    } else if fence != "" {
+      // Only a fence of the same character, at least as long, closes this one
+      if text.has_prefix(trimmed, fence) && text.re_match("^(`+|~+)$", trimmed) {
+        fence = ""
+      }
+    } else if comment {
+      comment = !text.contains(trimmed, "-->")
+    } else if paragraph == "" && text.re_match(`^( {4}|\t)`, line) {
+      // an indented code block is not read as prose
+    } else if marker != undefined {
+      fence = marker[0][0].text
+    } else {
+      // Take out comments, and note one that carries on to the next line
+      if text.contains(trimmed, "<!--") {
+        visible := text.re_replace("`[^`]*`", trimmed, "code")
+        visible = text.re_replace(`<!--.*?-->`, visible, " ")
+        open := text.index(visible, "<!--")
+        comment = open >= 0
+        trimmed = text.re_replace(`<!--.*?-->`, trimmed, " ")
+        if comment {
+          trimmed = trimmed[:text.last_index(trimmed, "<!--")]
+        }
+        trimmed = text.trim_space(trimmed)
+      }
+      skip = trimmed == ""
+    }
+
+    isHeading := !skip && text.re_match(`^#{1,6}\s`, trimmed)
+    // A line that starts with inline HTML, such as <q>, is still prose
+    inline := text.re_match(`(?i)^</?(a|abbr|b|cite|code|dfn|em|i|kbd|mark|q|s|small|span|strong|sub|sup|time|u|var)\b`, trimmed)
+    isOther := !skip && !inline && text.re_match(`^([<|>:]|[-*+]\s|\d+[.)]\s)`, trimmed)
+
+    // Anything but another line of prose ends the paragraph
+    if paragraph != "" && (skip || trimmed == "" || isHeading || isOther) {
+      if echoes(heading, paragraph) {
+        matches = append(matches, {begin: begin, end: end})
+      }
+      // An empty anchor is not the first sentence, so keep waiting
+      if len(words(heard(paragraph))) > 0 {
+        heading = undefined
+      }
+      paragraph = ""
+    }
+
+    if isHeading {
+      heading = words(heard(text.re_replace(`^#{1,6}\s+`, trimmed, "")))
+    } else if skip || trimmed == "" || heading == undefined {
+      // nothing to collect
+    } else if paragraph != "" {
+      paragraph += " " + trimmed
+      end = start + len(line)
+    } else if isOther {
+      heading = undefined
+    } else {
+      paragraph = trimmed
+      begin = start
+      end = start + len(line)
+    }
+  }
