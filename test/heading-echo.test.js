@@ -1,17 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
-const path = require('node:path');
+const { findings: ruleFindings } = require('./vale');
 
-// --no-global keeps your own Vale settings out of the result.
-function findings(markdown) {
-	const out = execFileSync(
-		'vale',
-		['--no-global', '--no-exit', `--config=${path.join(__dirname, '.vale.ini')}`, '--output=JSON', '--ext=.md'],
-		{ input: markdown, encoding: 'utf8' },
-	);
-	return Object.values(JSON.parse(out)).flat();
-}
+const findings = (markdown) => ruleFindings('HeadingEcho', markdown);
 
 const lines = (markdown) => findings(markdown).map((f) => f.Line);
 

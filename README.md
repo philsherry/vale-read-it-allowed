@@ -1,12 +1,13 @@
 # ReadItAllowed
 
-A [Vale](https://vale.sh/) style that checks how your writing sounds when someone reads it aloud, or when a screen reader reads it to them.
-
-It has one rule so far:
+A [Vale](https://vale.sh/) style that checks how your writing reads and sounds, to people who see it and to people whose screen reader reads it to them. Each finding says what to change and links to why it matters.
 
 | Rule | What it flags |
 | --- | --- |
 | [Heading echo](docs/heading-echo.md) | A sentence that repeats the heading above it |
+| [Negative contractions](docs/negative-contractions.md) | "don't", "isn't", "can't", and the like |
+| [Short link text](docs/short-link-text.md) | A link of three words or fewer |
+| [Comma inside `<q>`](docs/comma-inside-q.md) | A comma just before a closing `</q>` |
 
 ## Why "ReadItAllowed"?
 
@@ -39,7 +40,7 @@ The name is a pun on "read it aloud". Yes, the two sound identical when read alo
 
 To see findings as you type, add [Vale's VS Code extension](https://marketplace.visualstudio.com/items?itemName=ChrisChinchilla.vale-vscode).
 
-The findings are warnings. To make them fail a build, add this under `[*.md]`:
+The findings are warnings. To make a rule fail a build, add a line like this under `[*.md]`:
 
 ```ini
 ReadItAllowed.HeadingEcho = error
@@ -57,7 +58,7 @@ To keep Linter for everything else and switch off its Vale check, add this to yo
 
 ## Run it in CI
 
-This GitHub Actions workflow uses Vale's own action. Set the rule to `error`, as above, so that a finding fails the job. By default the action counts only findings on lines that the pull request changes. To count every finding in a changed file, add `filter_mode: file`.
+This GitHub Actions workflow uses Vale's own action. Set the rules you care about to `error`, as above, so that their findings fail the job. By default the action counts only findings on lines that the pull request changes. To count every finding in a changed file, add `filter_mode: file`.
 
 ```yaml
 name: Writing
@@ -79,7 +80,7 @@ jobs:
 
 ## Switch it off
 
-Use Vale's comments around the part you want it to skip:
+Use Vale's comments around the part you want a rule to skip, with the name of that rule:
 
 ```markdown
 <!-- vale ReadItAllowed.HeadingEcho = NO -->
