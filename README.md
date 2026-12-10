@@ -37,6 +37,8 @@ The name is a pun on "read it aloud". Yes, the two sound identical when read alo
    vale .
    ```
 
+To see findings as you type, add [Vale's VS Code extension](https://marketplace.visualstudio.com/items?itemName=ChrisChinchilla.vale-vscode).
+
 The findings are warnings. To make them fail a build, add this under `[*.md]`:
 
 ```ini
