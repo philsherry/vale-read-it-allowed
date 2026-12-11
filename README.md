@@ -60,7 +60,7 @@ To keep Linter for everything else and switch off its Vale check, add this to yo
 
 ## Run it in CI
 
-This GitHub Actions workflow uses Vale's own action. Set the rules you care about to `error`, as above, so that their findings fail the job. By default the action counts only findings on lines that the pull request changes. To count every finding in a changed file, add `filter_mode: file`.
+This GitHub Actions workflow uses Vale's own action. Set the rules you care about to `error`, as above, so that their findings fail the job. By default the action counts only findings on lines that the pull request changes. To count every finding in a changed file, add `filter_mode: file`. Keep `fail_on_error: true`, because without it the action passes the job when there are ten or more findings.
 
 ```yaml
 name: Writing
@@ -69,6 +69,7 @@ on: pull_request
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   vale:
@@ -77,6 +78,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: vale-cli/vale-action@518a9136acc6e6668ce7c00d367051e0941e87ff  # v3.0.0
         with:
+          fail_on_error: true
           fail_level: error
 ```
 

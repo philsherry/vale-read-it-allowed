@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The CI example in the README now fails the job however many findings there are, and works in private repositories.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
